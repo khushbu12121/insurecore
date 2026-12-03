@@ -82,9 +82,9 @@ jobs:
       - name: Create CI .env with throwaway secrets
         run: sh ./scripts/init-env.sh && echo "LOGIN_RATE_LIMIT_PER_MIN=500" >> .env
       - name: Start stack
-        run: docker compose up -d --build --wait
-      - name: Wait for seed
-        run: docker compose wait seed || true
+        run: |
+          docker compose up -d --build --wait postgres redis engine api web worker
+          docker compose run --rm --no-deps seed
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - working-directory: apps/web
