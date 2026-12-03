@@ -1,0 +1,44 @@
+{
+  "endpoint": "POST /v1/premium/calculate",
+  "request": {
+    "category": "MOTOR",
+    "base_premium": "4500.00",
+    "sum_insured": "600000.00",
+    "min_sum_insured": "100000.00",
+    "max_sum_insured": "2500000.00",
+    "term_months": 12,
+    "coverages": [
+      {
+        "code": "OWN_DAMAGE",
+        "loading_pct": "0"
+      },
+      {
+        "code": "THEFT",
+        "loading_pct": "5"
+      }
+    ],
+    "insured_age": 35,
+    "risk_factors": {
+      "claims_last_3y": 0,
+      "vehicle_age": 3
+    }
+  },
+  "status": 200,
+  "response": {
+    "rule_version": "2026.1",
+    "base_premium": "14500.00",
+    "coverage_loading": "725.00",
+    "risk_loading": "0.00",
+    "discount": "1450.00",
+    "net_premium": "13775.00",
+    "tax": "2479.50",
+    "gross_premium": "16254.50",
+    "factors": {
+      "coverage_loading_pct": "5.00",
+      "no_claim_discount_pct": "10.00",
+      "term_factor": "1.00",
+      "tax_rate_pct": "18.00"
+    },
+    "referral_flags": []
+  }
+}

@@ -1,0 +1,24 @@
+# Automatic HTTPS (Let's Encrypt) + security headers. API is served under the same origin.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	@api path /api/* /health /ready
+	handle @api {
+		reverse_proxy api:4000
+	}
+	@metrics path /metrics
+	respond @metrics 404   # metrics only on the internal network
+	handle {
+		reverse_proxy web:3000
+	}
+	log {
+		output stdout
+		format json
+	}
+}

@@ -1,0 +1,17 @@
+node_modules/
+.next/
+dist/
+coverage/
+.env
+.env.local
+*.log
+apps/api/storage/
+apps/api/.test-storage/
+apps/web/test-results/
+apps/web/playwright-report/
+__pycache__/
+.pytest_cache/
+.coverage
+coverage.xml
+backups/
+*.tsbuildinfo

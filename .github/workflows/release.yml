@@ -1,0 +1,64 @@
+# Release pipeline — triggered by a signed semver tag (vX.Y.Z) created from main.
+# Images are built once, promoted to staging automatically, and to production ONLY after
+# a required reviewer approves the `production` GitHub Environment (approval-controlled release).
+# NOTE: deployment steps are templates; this repository is not connected to real infrastructure.
+name: Release
+on:
+  push:
+    tags: ['v*.*.*']
+permissions: { contents: read, packages: write, id-token: write }
+
+env:
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  build-images:
+    needs: verify
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { service: [api, web, engine] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.service == 'engine' && 'services/engine' || format('apps/{0}', matrix.service) }}
+          push: true
+          tags: ${{ env.REGISTRY }}/insurecore-${{ matrix.service }}:${{ github.ref_name }}
+          provenance: true
+          sbom: true
+
+  deploy-staging:
+    needs: build-images
+    runs-on: ubuntu-latest
+    environment: { name: staging, url: 'https://staging.insurecore.example' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backup database before migrating
+        run: echo "ssh deploy@staging './scripts/backup.sh'   # template"
+      - name: Deploy (migrations run on API start)
+        run: echo "ssh deploy@staging 'TAG=${{ github.ref_name }} docker compose -f docker-compose.yml -f infra/docker-compose.prod.yml up -d'   # template"
+      - name: Smoke test
+        run: echo "curl -fsS https://staging.insurecore.example/api/ready   # template"
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    # Protection rules on this environment: required reviewers (Release Manager + Head of Claims Ops),
+    # wait timer 15 min, deployment branches limited to tags v*.
+    environment: { name: production, url: 'https://insurecore.example' }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backup database (encrypted) before migrating
+        run: echo "ssh deploy@prod './scripts/backup.sh'   # template"
+      - name: Deploy
+        run: echo "ssh deploy@prod 'TAG=${{ github.ref_name }} docker compose -f docker-compose.yml -f infra/docker-compose.prod.yml up -d'   # template"
+      - name: Post-deploy verification
+        run: echo "curl -fsS https://insurecore.example/api/ready   # template"

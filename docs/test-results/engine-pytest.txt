@@ -1,0 +1,71 @@
+All checks passed!
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: services/engine
+plugins: anyio-4.15.1, platformdirs-4.13.5, cov-7.1.0
+collecting ... collected 47 items
+
+tests/test_analytics.py::test_rates_and_processing_time PASSED           [  2%]
+tests/test_analytics.py::test_anomaly_indicators PASSED                  [  4%]
+tests/test_analytics.py::test_empty_dataset PASSED                       [  6%]
+tests/test_analytics.py::test_synthetic_is_deterministic PASSED          [  8%]
+tests/test_api.py::test_health PASSED                                    [ 10%]
+tests/test_api.py::test_api_key_required PASSED                          [ 12%]
+tests/test_api.py::test_premium_endpoint PASSED                          [ 14%]
+tests/test_api.py::test_invalid_input_meaningful_error PASSED            [ 17%]
+tests/test_api.py::test_rule_violation_422 PASSED                        [ 19%]
+tests/test_api.py::test_rules_listing PASSED                             [ 21%]
+tests/test_api.py::test_eligibility_endpoint PASSED                      [ 23%]
+tests/test_api.py::test_synthetic_analytics PASSED                       [ 25%]
+tests/test_api.py::test_synthetic_bounds PASSED                          [ 27%]
+tests/test_claims.py::test_eligible_claim PASSED                         [ 29%]
+tests/test_claims.py::test_policy_period_boundaries[2026-01-01-2026-01-02-True] PASSED [ 31%]
+tests/test_claims.py::test_policy_period_boundaries[2026-12-31-2027-01-02-True] PASSED [ 34%]
+tests/test_claims.py::test_policy_period_boundaries[2025-12-31-2026-01-02-False] PASSED [ 36%]
+tests/test_claims.py::test_policy_period_boundaries[2027-01-01-2027-01-02-False] PASSED [ 38%]
+tests/test_claims.py::test_expired_policy_incident_inside_period_still_eligible PASSED [ 40%]
+tests/test_claims.py::test_expired_policy_incident_after_expiry_rejected PASSED [ 42%]
+tests/test_claims.py::test_cancelled_policy PASSED                       [ 44%]
+tests/test_claims.py::test_uncovered_category PASSED                     [ 46%]
+tests/test_claims.py::test_future_incident PASSED                        [ 48%]
+tests/test_claims.py::test_late_notification PASSED                      [ 51%]
+tests/test_claims.py::test_waiting_period PASSED                         [ 53%]
+tests/test_claims.py::test_aggregate_limit PASSED                        [ 55%]
+tests/test_claims.py::test_claim_payable_with_deductible PASSED          [ 57%]
+tests/test_claims.py::test_claim_capped_by_coverage_limit PASSED         [ 59%]
+tests/test_claims.py::test_claim_capped_by_remaining_aggregate PASSED    [ 61%]
+tests/test_claims.py::test_deductible_exceeds_loss_pays_zero PASSED      [ 63%]
+tests/test_claims.py::test_assessed_above_claimed_invalid PASSED         [ 65%]
+tests/test_premium.py::test_motor_premium_exact_decimal PASSED           [ 68%]
+tests/test_premium.py::test_previous_rule_version_differs PASSED         [ 70%]
+tests/test_premium.py::test_unknown_rule_version_rejected PASSED         [ 72%]
+tests/test_premium.py::test_sum_insured_boundaries[100000.00-True] PASSED [ 74%]
+tests/test_premium.py::test_sum_insured_boundaries[2500000.00-True] PASSED [ 76%]
+tests/test_premium.py::test_sum_insured_boundaries[99999.99-False] PASSED [ 78%]
+tests/test_premium.py::test_sum_insured_boundaries[2500000.01-False] PASSED [ 80%]
+tests/test_premium.py::test_claims_history_removes_ncd_and_loads PASSED  [ 82%]
+tests/test_premium.py::test_health_age_and_smoker_loading PASSED         [ 85%]
+tests/test_premium.py::test_minimum_premium_floor PASSED                 [ 87%]
+tests/test_premium.py::test_no_float_artifacts PASSED                    [ 89%]
+tests/test_premium.py::test_more_than_two_decimals_rejected PASSED       [ 91%]
+tests/test_premium.py::test_endorsement_prorata PASSED                   [ 93%]
+tests/test_premium.py::test_endorsement_outside_period_invalid PASSED    [ 95%]
+tests/test_premium.py::test_deductible_flat_and_percentage PASSED        [ 97%]
+tests/test_premium.py::test_coverage_validation PASSED                   [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.13.18-final-0 _______________
+
+Name                  Stmts   Miss  Cover
+-----------------------------------------
+app/__init__.py           0      0   100%
+app/analytics.py         86      1    99%
+app/calculations.py     125      3    98%
+app/main.py              69      7    90%
+app/money.py              6      0   100%
+app/rules.py              9      0   100%
+app/schemas.py          124      1    99%
+-----------------------------------------
+TOTAL                   419     12    97%
+============================== 47 passed in 0.20s ==============================

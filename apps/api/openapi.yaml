@@ -1,0 +1,415 @@
+openapi: 3.0.3
+info:
+  title: InsureCore Business API
+  version: 1.0.0
+  description: |
+    Primary business API for InsureCore (Express + PostgreSQL). All money values are **strings with 2 decimals**.
+
+    **Conventions**
+    - Auth: `Authorization: Bearer <accessToken>` (JWT, 15 min) + rotating refresh tokens.
+    - Success envelope: `{ "data": ..., "meta"?: {page,pageSize,total,totalPages} }`
+    - Error envelope: `{ "error": { "code", "message", "details"?, "requestId" } }`
+    - Every response carries `X-Request-Id` (send your own to correlate).
+    - `Idempotency-Key` header: optional on create endpoints, **required** on settlement. Same key + same body replays the
+      original response (`Idempotent-Replayed: true`); same key + different body → 422.
+    - Versioning: URI prefix `/api/v1`.
+servers:
+  - url: http://localhost:4000
+security:
+  - bearerAuth: []
+tags:
+  - { name: Auth }
+  - { name: Products }
+  - { name: Insured Parties }
+  - { name: Quotes }
+  - { name: Policies }
+  - { name: Endorsements }
+  - { name: Claims }
+  - { name: Assessment }
+  - { name: Appeals }
+  - { name: Documents }
+  - { name: Settlement }
+  - { name: Webhooks }
+  - { name: Dashboard & Analytics }
+  - { name: Administration }
+  - { name: Ops }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    IdempotencyKey: { name: Idempotency-Key, in: header, required: false, schema: { type: string, minLength: 8, maxLength: 128 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    PageSize: { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  schemas:
+    Money: { type: string, pattern: '^\d+(\.\d{1,2})?$', example: '16254.50' }
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: DUPLICATE_CLAIM }
+            message: { type: string }
+            details: {}
+            requestId: { type: string }
+    Role: { type: string, enum: [POLICYHOLDER, AGENT, UNDERWRITER, CLAIMS_OFFICER, FINANCE_OFFICER, ADMIN] }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties: { email: { type: string, format: email, example: agent@insurecore.test }, password: { type: string, example: Demo@12345 } }
+    TokenResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            user: { type: object, properties: { id: { type: string }, email: { type: string }, name: { type: string }, role: { $ref: '#/components/schemas/Role' } } }
+            accessToken: { type: string }
+            refreshToken: { type: string }
+            expiresIn: { type: string, example: 15m }
+    Coverage:
+      type: object
+      properties: { code: { type: string }, name: { type: string }, description: { type: string }, limitPct: { type: string }, premiumLoadingPct: { type: string }, isOptional: { type: boolean } }
+    Product:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, example: MOTOR-COMP }
+        name: { type: string }
+        category: { type: string, enum: [MOTOR, HEALTH, HOME, TRAVEL, LIFE] }
+        description: { type: string }
+        basePremium: { $ref: '#/components/schemas/Money' }
+        minSumInsured: { $ref: '#/components/schemas/Money' }
+        maxSumInsured: { $ref: '#/components/schemas/Money' }
+        deductible: { $ref: '#/components/schemas/Money' }
+        termMonths: { type: integer }
+        exclusions: { type: array, items: { type: string } }
+        claimCategories: { type: array, items: { type: string } }
+        coverages: { type: array, items: { $ref: '#/components/schemas/Coverage' } }
+    RiskFactors:
+      type: object
+      required: [claimsLast3Years]
+      properties:
+        claimsLast3Years: { type: integer, minimum: 0, maximum: 10 }
+        smoker: { type: boolean }
+        vehicleAge: { type: integer, minimum: 0, maximum: 30 }
+        propertyAge: { type: integer, minimum: 0, maximum: 150 }
+        tripDays: { type: integer, minimum: 1, maximum: 180 }
+    QuoteRequest:
+      type: object
+      required: [productId, sumInsured, riskFactors]
+      properties:
+        productId: { type: string, format: uuid }
+        insuredPartyId: { type: string, format: uuid, description: Required for agents; ignored for policyholders (own profile) }
+        sumInsured: { $ref: '#/components/schemas/Money' }
+        coverageCodes: { type: array, items: { type: string }, description: Optional add-ons; mandatory coverages are always included }
+        riskFactors: { $ref: '#/components/schemas/RiskFactors' }
+    PremiumBreakdown:
+      type: object
+      properties:
+        rule_version: { type: string, example: '2026.1' }
+        base_premium: { $ref: '#/components/schemas/Money' }
+        coverage_loading: { $ref: '#/components/schemas/Money' }
+        risk_loading: { $ref: '#/components/schemas/Money' }
+        discount: { $ref: '#/components/schemas/Money' }
+        net_premium: { $ref: '#/components/schemas/Money' }
+        tax: { $ref: '#/components/schemas/Money' }
+        gross_premium: { $ref: '#/components/schemas/Money' }
+        factors: { type: object, additionalProperties: { type: string } }
+        referral_flags: { type: array, items: { type: string }, description: Decision-support only; never auto-decides }
+    Quote:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        quoteNumber: { type: string, example: QT-2026-AB12CD }
+        status: { type: string, enum: [PENDING_REVIEW, APPROVED, REJECTED, CONVERTED, EXPIRED] }
+        premium: { $ref: '#/components/schemas/Money' }
+        premiumBreakdown: { $ref: '#/components/schemas/PremiumBreakdown' }
+        ruleVersion: { type: string }
+        validUntil: { type: string, format: date-time }
+    Policy:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        policyNumber: { type: string, example: POL-2026-7KQ2MZ9P }
+        status: { type: string, enum: [ACTIVE, EXPIRED, CANCELLED] }
+        sumInsured: { $ref: '#/components/schemas/Money' }
+        premium: { $ref: '#/components/schemas/Money' }
+        deductible: { $ref: '#/components/schemas/Money' }
+        coverageCodes: { type: array, items: { type: string } }
+        effectiveDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+        version: { type: integer, description: Optimistic-locking version; send with endorsements }
+        renewedFromId: { type: string, format: uuid, nullable: true }
+    EndorsementRequest:
+      oneOf:
+        - type: object
+          required: [type, version, newSumInsured]
+          properties: { type: { type: string, enum: [SUM_INSURED_CHANGE] }, version: { type: integer }, newSumInsured: { $ref: '#/components/schemas/Money' }, effectiveDate: { type: string, format: date } }
+        - type: object
+          required: [type, version, coverageCode]
+          properties: { type: { type: string, enum: [ADD_COVERAGE] }, version: { type: integer }, coverageCode: { type: string }, effectiveDate: { type: string, format: date } }
+        - type: object
+          required: [type, version, address]
+          properties: { type: { type: string, enum: [ADDRESS_CHANGE] }, version: { type: integer }, address: { type: string }, effectiveDate: { type: string, format: date } }
+    ClaimRequest:
+      type: object
+      required: [policyId, category, incidentDate, description, claimedAmount]
+      properties:
+        policyId: { type: string, format: uuid }
+        category: { type: string, example: OWN_DAMAGE, description: Must be a coverage code on the policy }
+        incidentDate: { type: string, format: date }
+        description: { type: string, minLength: 20 }
+        claimedAmount: { $ref: '#/components/schemas/Money' }
+    Claim:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        claimNumber: { type: string, example: CLM-2026-K3J9QX2 }
+        status: { type: string, enum: [SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, APPEALED, SETTLEMENT_PENDING, SETTLED] }
+        category: { type: string }
+        incidentDate: { type: string, format: date }
+        claimedAmount: { $ref: '#/components/schemas/Money' }
+        approvedAmount: { $ref: '#/components/schemas/Money' }
+        deductibleApplied: { $ref: '#/components/schemas/Money' }
+        payableAmount: { $ref: '#/components/schemas/Money' }
+        decisionReason: { type: string, nullable: true }
+        version: { type: integer }
+    DecisionRequest:
+      oneOf:
+        - type: object
+          required: [decision, assessedAmount, reason]
+          properties: { decision: { type: string, enum: [APPROVE] }, assessedAmount: { $ref: '#/components/schemas/Money' }, reason: { type: string } }
+        - type: object
+          required: [decision, reason]
+          properties: { decision: { type: string, enum: [REJECT] }, reason: { type: string, minLength: 10 } }
+    Payment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [PREMIUM, CLAIM_SETTLEMENT] }
+        amount: { $ref: '#/components/schemas/Money' }
+        status: { type: string, enum: [PENDING, PROCESSING, SUCCEEDED, FAILED] }
+        provider: { type: string, example: sandbox-pay }
+        providerRef: { type: string }
+        idempotencyKey: { type: string, example: 'payout:<claimId>' }
+        failureReason: { type: string, nullable: true }
+    WebhookEvent:
+      type: object
+      required: [id, type, data]
+      properties:
+        id: { type: string, example: evt_9F2KD83JQ0ZP1M4X }
+        type: { type: string, enum: [payment.succeeded, payment.failed] }
+        data:
+          type: object
+          required: [paymentId, providerRef]
+          properties: { paymentId: { type: string, format: uuid }, providerRef: { type: string }, amount: { type: string }, reference: { type: string }, reason: { type: string } }
+  responses:
+    BadRequest: { description: Validation failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unauthorized: { description: Missing/invalid token, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Role or record-level access denied, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Not found, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: State conflict / duplicate (e.g. DUPLICATE_CLAIM, ALREADY_SETTLED, CONCURRENT_MODIFICATION, STALE_VERSION), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: Business rule violated (e.g. CLAIM_NOT_ELIGIBLE, KYC_NOT_VERIFIED, MISSING_EVIDENCE), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unavailable: { description: Dependency unavailable (ENGINE_UNAVAILABLE), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Log in (rate-limited 10/min/IP)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/LoginRequest' } } } }
+      responses: { '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/TokenResponse' } } } }, '400': { $ref: '#/components/responses/BadRequest' }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Rotate refresh token (old token is revoked)
+      requestBody: { content: { application/json: { schema: { type: object, properties: { refreshToken: { type: string } } } } } }
+      responses: { '200': { description: New token pair }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/auth/logout:
+    post: { tags: [Auth], summary: Revoke the given refresh token, responses: { '200': { description: OK } } }
+  /api/v1/auth/logout-all:
+    post: { tags: [Auth], summary: Revoke all sessions (bumps token version), responses: { '200': { description: OK } } }
+  /api/v1/auth/me:
+    get: { tags: [Auth], summary: Current user + insured profile, responses: { '200': { description: OK } } }
+  /api/v1/products:
+    get:
+      tags: [Products]
+      summary: List active products with coverages (cached 60s)
+      responses: { '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Product' } } } } } } } }
+    post:
+      tags: [Products]
+      summary: Create product (ADMIN)
+      responses: { '201': { description: Created }, '400': { $ref: '#/components/responses/BadRequest' }, '403': { $ref: '#/components/responses/Forbidden' } }
+  /api/v1/products/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Products], summary: Product detail, responses: { '200': { description: OK }, '404': { $ref: '#/components/responses/NotFound' } } }
+    patch: { tags: [Products], summary: Update / activate / deactivate product (ADMIN), responses: { '200': { description: OK } } }
+  /api/v1/insured-parties:
+    get: { tags: [Insured Parties], summary: List insured parties (scoped; national ID masked), parameters: [{ name: q, in: query, schema: { type: string } }], responses: { '200': { description: OK } } }
+    post: { tags: [Insured Parties], summary: Create insured party + mock KYC (AGENT/ADMIN), responses: { '201': { description: Created }, '400': { $ref: '#/components/responses/BadRequest' } } }
+  /api/v1/insured-parties/{id}/verify:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post: { tags: [Insured Parties], summary: Re-run identity verification (MOCK provider), responses: { '200': { description: OK } } }
+  /api/v1/quotes/estimate:
+    post:
+      tags: [Quotes]
+      summary: Live premium estimate via the Python engine (not persisted)
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteRequest' } } } }
+      responses: { '200': { description: Breakdown, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/PremiumBreakdown' } } } } } }, '422': { $ref: '#/components/responses/Unprocessable' }, '503': { $ref: '#/components/responses/Unavailable' } }
+  /api/v1/quotes:
+    get:
+      tags: [Quotes]
+      summary: List quotes (scoped)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }, { name: status, in: query, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+    post:
+      tags: [Quotes]
+      summary: Create quote (POLICYHOLDER for self, AGENT for clients)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/QuoteRequest' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Quote' } } } } } }, '422': { $ref: '#/components/responses/Unprocessable' }, '503': { $ref: '#/components/responses/Unavailable' } }
+  /api/v1/quotes/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Quotes], summary: Quote detail, responses: { '200': { description: OK } } }
+  /api/v1/quotes/{id}/decision:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Quotes]
+      summary: Underwriting decision (UNDERWRITER) — human decision, engine flags are advisory
+      requestBody: { content: { application/json: { schema: { type: object, required: [decision, notes], properties: { decision: { type: string, enum: [APPROVE, REJECT] }, notes: { type: string, minLength: 5 } } } } } }
+      responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' }, '409': { $ref: '#/components/responses/Conflict' } }
+  /api/v1/policies:
+    get:
+      tags: [Policies]
+      summary: List policies (scoped; lapsed policies auto-marked EXPIRED)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }, { name: status, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }]
+      responses: { '200': { description: OK } }
+    post:
+      tags: [Policies]
+      summary: Issue policy from APPROVED quote (KYC must be VERIFIED; premium charged via sandbox)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { content: { application/json: { schema: { type: object, required: [quoteId], properties: { quoteId: { type: string, format: uuid }, effectiveDate: { type: string, format: date } } } } } }
+      responses: { '201': { description: Issued, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Policy' } } } } } }, '409': { $ref: '#/components/responses/Conflict' }, '422': { $ref: '#/components/responses/Unprocessable' } }
+  /api/v1/policies/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Policies], summary: Policy detail incl. endorsements, claims, payments, responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
+  /api/v1/policies/{id}/eligibility:
+    parameters: [{ $ref: '#/components/parameters/Id' }, { name: incidentDate, in: query, required: true, schema: { type: string, format: date } }, { name: category, in: query, required: true, schema: { type: string } }, { name: amount, in: query, schema: { type: string } }]
+    get: { tags: [Policies], summary: Claim eligibility pre-check (dates, coverage, waiting period, aggregate), responses: { '200': { description: '{eligible, reasons[], rule_version}' } } }
+  /api/v1/policies/{id}/renew:
+    parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+    post: { tags: [Policies], summary: Renew (opens 60 days before expiry, 30-day grace); re-rated with claims history, responses: { '201': { description: New policy }, '409': { $ref: '#/components/responses/Conflict' }, '422': { $ref: '#/components/responses/Unprocessable' } } }
+  /api/v1/policies/{id}/endorsements:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Endorsements]
+      summary: Endorse policy (AGENT/UNDERWRITER/ADMIN) with optimistic locking and pro-rata premium delta
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/EndorsementRequest' } } } }
+      responses: { '201': { description: Endorsement + updated policy }, '409': { $ref: '#/components/responses/Conflict' } }
+  /api/v1/policies/{id}/cancel:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post: { tags: [Policies], summary: Cancel active policy (ADMIN), responses: { '200': { description: OK } } }
+  /api/v1/claims:
+    get:
+      tags: [Claims]
+      summary: List claims (scoped; underwriters have no access)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }, { name: status, in: query, schema: { type: string } }, { name: q, in: query, schema: { type: string } }, { name: mine, in: query, schema: { type: string, enum: ['true', 'false'] } }]
+      responses: { '200': { description: OK } }
+    post:
+      tags: [Claims]
+      summary: Submit claim (eligibility via engine; duplicates rejected by DB unique key)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ClaimRequest' } } } }
+      responses: { '201': { description: Created, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Claim' } } } } } }, '409': { $ref: '#/components/responses/Conflict' }, '422': { $ref: '#/components/responses/Unprocessable' } }
+  /api/v1/claims/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Claims], summary: Claim file — history, decisions, documents, appeal, payment, responses: { '200': { description: OK } } }
+  /api/v1/claims/{id}/review:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post: { tags: [Assessment], summary: Start review & self-assign (completeness check requires evidence), responses: { '200': { description: UNDER_REVIEW }, '422': { $ref: '#/components/responses/Unprocessable' } } }
+  /api/v1/claims/{id}/notes:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post: { tags: [Assessment], summary: Append assessment note, responses: { '200': { description: OK } } }
+  /api/v1/claims/{id}/decision:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Assessment]
+      summary: Approve (engine computes payable) or reject with reason — atomic compare-and-set
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/DecisionRequest' } } } }
+      responses: { '200': { description: Decided }, '409': { $ref: '#/components/responses/Conflict' } }
+  /api/v1/claims/{id}/appeal:
+    parameters: [{ $ref: '#/components/parameters/Id' }, { $ref: '#/components/parameters/IdempotencyKey' }]
+    post: { tags: [Appeals], summary: Appeal a rejection (within 30 days, once), responses: { '201': { description: Appeal lodged }, '422': { $ref: '#/components/responses/Unprocessable' } } }
+  /api/v1/claims/{id}/appeal/resolve:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post: { tags: [Appeals], summary: Resolve appeal — must be a different officer than the one who rejected, responses: { '200': { description: OK }, '403': { $ref: '#/components/responses/Forbidden' } } }
+  /api/v1/claims/{id}/documents:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post:
+      tags: [Documents]
+      summary: Upload evidence (PDF/PNG/JPEG ≤5MB; magic-byte checked; queued for scan)
+      requestBody: { content: { multipart/form-data: { schema: { type: object, properties: { file: { type: string, format: binary } } } } } }
+      responses: { '201': { description: Uploaded }, '413': { description: Too large }, '415': { description: Unsupported/mismatched type } }
+  /api/v1/documents/{id}/download:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get: { tags: [Documents], summary: Authorised + audited download (integrity re-verified), responses: { '200': { description: File }, '403': { $ref: '#/components/responses/Forbidden' } } }
+  /api/v1/documents/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    delete: { tags: [Documents], summary: Withdraw own document before review, responses: { '200': { description: OK } } }
+  /api/v1/claims/{id}/settlement:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+      - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+    post:
+      tags: [Settlement]
+      summary: Record settlement & dispatch payout (FINANCE_OFFICER). Duplicate payouts impossible (key + row lock + UNIQUE(claim_id)).
+      responses: { '201': { description: Payment (PROCESSING or FAILED), content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Payment' } } } } } }, '409': { $ref: '#/components/responses/Conflict' }, '422': { $ref: '#/components/responses/Unprocessable' } }
+  /api/v1/payments:
+    get: { tags: [Settlement], summary: List payments (FINANCE/ADMIN), responses: { '200': { description: OK } } }
+  /api/v1/payments/summary:
+    get: { tags: [Settlement], summary: Financial summary, responses: { '200': { description: OK } } }
+  /api/v1/payments/{id}/retry:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    post: { tags: [Settlement], summary: Retry FAILED payout with the same provider idempotency key, responses: { '200': { description: OK }, '409': { $ref: '#/components/responses/Conflict' } } }
+  /api/v1/webhooks/payments:
+    post:
+      tags: [Webhooks]
+      security: []
+      summary: Payment provider webhook (sandbox)
+      description: |
+        Header `X-Sandbox-Signature: t=<unix>,v1=<hex HMAC-SHA256(secret, "<t>.<rawBody>")>`.
+        Rejected if signature invalid or timestamp older than 5 minutes. Events de-duplicated by `id`.
+      parameters: [{ name: X-Sandbox-Signature, in: header, required: true, schema: { type: string } }]
+      requestBody: { content: { application/json: { schema: { $ref: '#/components/schemas/WebhookEvent' } } } }
+      responses: { '200': { description: '{received, processed|duplicate}' }, '401': { $ref: '#/components/responses/Unauthorized' } }
+  /api/v1/dashboard/summary:
+    get: { tags: [Dashboard & Analytics], summary: Role-scoped KPIs, responses: { '200': { description: OK } } }
+  /api/v1/analytics/claims:
+    get: { tags: [Dashboard & Analytics], summary: Claims analytics on live data (decision support only), responses: { '200': { description: OK } } }
+  /api/v1/analytics/synthetic:
+    get: { tags: [Dashboard & Analytics], summary: Analytics on a synthetic dataset, parameters: [{ name: n, in: query, schema: { type: integer, minimum: 50, maximum: 5000 } }], responses: { '200': { description: OK } } }
+  /api/v1/admin/users:
+    get: { tags: [Administration], summary: List users, responses: { '200': { description: OK } } }
+    post: { tags: [Administration], summary: Create user (password policy enforced), responses: { '201': { description: Created } } }
+  /api/v1/admin/users/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch: { tags: [Administration], summary: Change role / activate / deactivate (revokes sessions), responses: { '200': { description: OK } } }
+  /api/v1/admin/roles:
+    get: { tags: [Administration], summary: Role → permission matrix, responses: { '200': { description: OK } } }
+  /api/v1/admin/audit-logs:
+    get: { tags: [Administration], summary: Immutable audit trail with filters, parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' }, { name: action, in: query, schema: { type: string } }, { name: entityType, in: query, schema: { type: string } }, { name: entityId, in: query, schema: { type: string } }, { name: from, in: query, schema: { type: string, format: date } }, { name: to, in: query, schema: { type: string, format: date } }], responses: { '200': { description: OK } } }
+  /api/v1/admin/system:
+    get: { tags: [Administration], summary: Dependency health, queue depth, failed jobs, notifications, activity, responses: { '200': { description: OK } } }
+  /api/v1/admin/jobs/requeue-scans:
+    post: { tags: [Administration], summary: Recovery — re-queue pending document scans, responses: { '200': { description: OK } } }
+  /api/v1/admin/overview:
+    get: { tags: [Administration], summary: Policy & claim status overview, responses: { '200': { description: OK } } }
+  /health:
+    get: { tags: [Ops], security: [], summary: Liveness, responses: { '200': { description: OK } } }
+  /ready:
+    get: { tags: [Ops], security: [], summary: Readiness (DB, engine, Redis), responses: { '200': { description: Ready }, '503': { description: Not ready } } }
+  /metrics:
+    get: { tags: [Ops], security: [], summary: Prometheus-style metrics, responses: { '200': { description: OK } } }

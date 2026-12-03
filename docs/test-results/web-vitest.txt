@@ -1,0 +1,26 @@
+typecheck: OK
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 apps/web
+
+ ✓ tests/login.test.tsx > Login page > validates input client-side before calling the API 164ms
+ ✓ tests/login.test.tsx > Login page > fills demo credentials and redirects after login 44ms
+ ✓ tests/login.test.tsx > Login page > shows the server error for bad credentials 50ms
+ ✓ tests/components.test.tsx > format helpers > formats INR with 2 decimals and humanises enums 2ms
+ ✓ tests/components.test.tsx > StatusBadge > renders a readable label with status colour 18ms
+ ✓ tests/components.test.tsx > ApiErrorAlert > shows message and server-side validation details 33ms
+ ✓ tests/components.test.tsx > ApiErrorAlert > renders nothing without an error 2ms
+ ✓ tests/components.test.tsx > BreakdownView > shows premium lines, rule version and referral flags 19ms
+ ✓ tests/components.test.tsx > Pagination & EmptyState > navigates pages and disables bounds 12ms
+ ✓ tests/components.test.tsx > Pagination & EmptyState > hides pagination for a single page 1ms
+ ✓ tests/components.test.tsx > Pagination & EmptyState > renders empty state copy 2ms
+
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+   Start at  21:38:12
+   Duration  1.95s (environment 48%, tests 20%, import 17%, setup 11%, transform 3%)
+
+    Isolate  2 workers spawned · ~513ms startup each (spawn + environment, per file)
+             at least ~513ms faster with isolate: false — reuses workers across files instead of one per file

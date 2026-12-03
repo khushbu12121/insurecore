@@ -1,0 +1,16 @@
+# Changes to rating / eligibility rules require Pricing + Actuarial review (Assessment 10)
+/services/engine/app/rules.py            @insurecore/pricing-actuarial @insurecore/tech-leads
+/services/engine/app/calculations.py     @insurecore/pricing-actuarial @insurecore/tech-leads
+# Database migrations require a DBA / data-integrity reviewer
+/apps/api/migrations/                    @insurecore/dba @insurecore/tech-leads
+/apps/api/src/db/schema.ts               @insurecore/dba @insurecore/tech-leads
+# Money movement & access control require security review
+/apps/api/src/modules/finance/           @insurecore/security @insurecore/finance-systems
+/apps/api/src/integrations/              @insurecore/security
+/apps/api/src/middleware/auth.ts         @insurecore/security
+/apps/api/src/modules/access.ts          @insurecore/security
+# CI/CD and infrastructure
+/.github/                                @insurecore/platform
+/docker-compose.yml                      @insurecore/platform
+/infra/                                  @insurecore/platform
+*                                        @insurecore/tech-leads

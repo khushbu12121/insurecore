@@ -1,0 +1,21 @@
+{
+  "endpoint": "POST /v1/claims/calculate",
+  "request": {
+    "claimed_amount": "80000.00",
+    "assessed_amount": "70000.00",
+    "sum_insured": "600000.00",
+    "coverage_limit_pct": "100",
+    "deductible": "2500.00",
+    "already_paid": "0"
+  },
+  "status": 200,
+  "response": {
+    "rule_version": "2026.1",
+    "assessed_amount": "70000.00",
+    "coverage_cap": "600000.00",
+    "remaining_aggregate": "600000.00",
+    "deductible_applied": "2500.00",
+    "payable_amount": "67500.00",
+    "capped": false
+  }
+}

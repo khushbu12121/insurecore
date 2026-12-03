@@ -1,0 +1,26 @@
+{
+  "endpoint": "POST /v1/eligibility/claim",
+  "request": {
+    "policy_status": "ACTIVE",
+    "effective_date": "2026-01-01",
+    "expiry_date": "2026-12-31",
+    "incident_date": "2026-01-15",
+    "submission_date": "2026-01-16",
+    "category": "HOSPITALISATION",
+    "product_category": "HEALTH",
+    "allowed_categories": [
+      "HOSPITALISATION"
+    ],
+    "claimed_amount": "45000.00",
+    "sum_insured": "500000.00",
+    "already_paid": "0"
+  },
+  "status": 200,
+  "response": {
+    "eligible": false,
+    "reasons": [
+      "HOSPITALISATION has a 30-day waiting period from the policy start"
+    ],
+    "rule_version": "2026.1"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "endpoint": "POST /v1/premium/endorsement-delta",
+  "request": {
+    "old_annual_premium": "12000.00",
+    "new_annual_premium": "15650.00",
+    "effective_date": "2026-01-01",
+    "expiry_date": "2026-12-31",
+    "endorsement_date": "2026-07-02"
+  },
+  "status": 200,
+  "response": {
+    "premium_delta": "1830.00",
+    "days_remaining": 183,
+    "days_total": 365,
+    "rule_version": "2026.1"
+  }
+}

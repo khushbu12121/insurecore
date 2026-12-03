@@ -1,0 +1,11 @@
+→ verifying checksums for 20261202T160619Z
+db-20261202T160619Z.dump.enc: OK
+docs-20261202T160619Z.tgz.enc: OK
+→ restored in 0s; running verification
+users=9
+policies=11
+claims=17
+payments=18
+audit_logs=21
+documents rows=17 files=52
+✔ restore drill passed for backup 20261202T160619Z

@@ -1,0 +1,49 @@
+{
+  "endpoint": "POST /v1/premium/calculate",
+  "request": {
+    "category": "HEALTH",
+    "base_premium": "8000.00",
+    "sum_insured": "1000000.00",
+    "min_sum_insured": "300000.00",
+    "max_sum_insured": "2000000.00",
+    "term_months": 12,
+    "coverages": [
+      {
+        "code": "HOSPITALISATION",
+        "loading_pct": "0"
+      },
+      {
+        "code": "CRITICAL_ILLNESS",
+        "loading_pct": "12"
+      }
+    ],
+    "insured_age": 63,
+    "risk_factors": {
+      "claims_last_3y": 1,
+      "smoker": true
+    }
+  },
+  "status": 200,
+  "response": {
+    "rule_version": "2026.1",
+    "base_premium": "18500.00",
+    "coverage_loading": "2220.00",
+    "risk_loading": "18037.50",
+    "discount": "0.00",
+    "net_premium": "38757.50",
+    "tax": "6976.35",
+    "gross_premium": "45733.85",
+    "factors": {
+      "coverage_loading_pct": "12.00",
+      "age_loading_pct": "60.00",
+      "claims_history_loading_pct": "12.500",
+      "smoker_loading_pct": "25.00",
+      "term_factor": "1.00",
+      "tax_rate_pct": "18.00"
+    },
+    "referral_flags": [
+      "SENIOR_APPLICANT",
+      "SMOKER"
+    ]
+  }
+}

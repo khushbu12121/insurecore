@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ✓  1 e2e/auth-rbac.spec.ts:4:1 › rejects bad credentials with a safe message (925ms)
+  ✓  2 e2e/auth-rbac.spec.ts:12:1 › protected routes redirect to login (577ms)
+  ✓  3 e2e/auth-rbac.spec.ts:18:1 › navigation is role-based and the admin area is denied to agents (3.0s)
+  ✓  4 e2e/journeys.spec.ts:6:1 › quote → underwriting approval → policy issue (4.1s)
+  ✓  5 e2e/journeys.spec.ts:32:1 › claim → evidence → review → approval → settlement (signed webhook) → settled (7.4s)
+  ✓  6 e2e/journeys.spec.ts:67:1 › another policyholder cannot open someone else’s claim (2.4s)
+
+  6 passed (19.2s)

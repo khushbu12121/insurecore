@@ -1,0 +1,21 @@
+{
+  "endpoint": "POST /v1/premium/calculate",
+  "request": {
+    "category": "MOTOR",
+    "base_premium": "4500.00",
+    "sum_insured": "50.00",
+    "min_sum_insured": "100000.00",
+    "max_sum_insured": "2500000.00",
+    "term_months": 12,
+    "coverages": [],
+    "insured_age": 35,
+    "risk_factors": {
+      "claims_last_3y": 0
+    }
+  },
+  "status": 422,
+  "response": {
+    "detail": "sum_insured must be between 100000.00 and 2500000.00",
+    "code": "RULE_VIOLATION"
+  }
+}

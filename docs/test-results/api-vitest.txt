@@ -1,0 +1,83 @@
+typecheck: OK
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 apps/api
+
+✔ seeded 9 users, 5 products, 10 policies, 16 claims. Demo password: Demo@12345
+ ✓ tests/claims.test.ts > Claim submission & eligibility > submits an eligible claim with a unique reference 204ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > rejects a duplicate claim for the same incident (409) 31ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > handles concurrent duplicate submissions — exactly one succeeds 50ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > rejects incidents before the policy effective date 15ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > rejects a category not covered by the policy (coverage validation) 15ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > rejects claims above the remaining sum insured (coverage boundary) 12ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > rejects future incident dates and health claims inside the waiting period 10ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > rejects claims on an expired policy for incidents after expiry 103ms
+ ✓ tests/claims.test.ts > Claim submission & eligibility > a policyholder cannot claim on someone else’s policy 7ms
+ ✓ tests/claims.test.ts > Claims workflow engine > blocks review when evidence is missing (completeness check) 119ms
+ ✓ tests/claims.test.ts > Claims workflow engine > only claims officers can review/decide 138ms
+ ✓ tests/claims.test.ts > Claims workflow engine > approves with engine-calculated payable (deductible applied) and records history 94ms
+ ✓ tests/claims.test.ts > Claims workflow engine > prevents duplicate approval under concurrency — exactly one decision wins 80ms
+ ✓ tests/claims.test.ts > Claims workflow engine > requires a meaningful rejection reason 37ms
+ ✓ tests/claims.test.ts > Claims workflow engine > reject → appeal → segregation of duties → upheld → re-review 172ms
+ ✓ tests/claims.test.ts > Claims workflow engine > rejects invalid transitions (cannot settle or appeal a submitted claim) 40ms
+ ✓ tests/claims.test.ts > Evidence upload validation > accepts PDF/PNG and rejects other types, spoofed content and oversize files 61ms
+ ✓ tests/admin-dashboard.test.ts > Dashboard, analytics & administration > returns role-scoped dashboard KPIs (underwriters get no claims block) 394ms
+ ✓ tests/admin-dashboard.test.ts > Dashboard, analytics & administration > produces decision-support claims analytics from the FastAPI engine 155ms
+ ✓ tests/admin-dashboard.test.ts > Dashboard, analytics & administration > lets admins manage users with password policy and prevents self-lockout 421ms
+ ✓ tests/admin-dashboard.test.ts > Dashboard, analytics & administration > lists audit logs with filters and reports system health 35ms
+ ✓ tests/admin-dashboard.test.ts > Dashboard, analytics & administration > lets admins create products with validation 88ms
+ ✓ tests/documents.test.ts > Document access control > lets the owner and claims officers download, with integrity check and audit 284ms
+ ✓ tests/documents.test.ts > Document access control > denies another policyholder, an unrelated agent, finance and underwriting — and audits the attempt 401ms
+ ✓ tests/documents.test.ts > Document access control > hides storage keys from API responses 60ms
+ ✓ tests/documents.test.ts > Document access control > quarantines files that fail the (simulated) malware scan 48ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > requires an Idempotency-Key and the FINANCE_OFFICER role 379ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > records a settlement, replays retries, and refuses a second payout 130ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > concurrent settlement attempts with different keys create exactly one payout 138ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > completes via a signed webhook and ignores duplicate deliveries 117ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > rejects webhooks with a bad or stale signature 8ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > records a declined payout as FAILED and recovers through the controlled retry path 100ms
+ ✓ tests/settlement.test.ts > Settlement & payout idempotency > exposes a finance summary to finance officers 8ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > returns 503 ENGINE_UNAVAILABLE (no stack trace) when the Python engine is down 627ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > returns 400 for malformed JSON and 404 for unknown routes, always with a request id 11ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > rejects invalid UUID path params 83ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > enforces an append-only audit trail at the database level 13ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > enforces money constraints in PostgreSQL even if application validation is bypassed 9ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > exposes health, readiness and metrics endpoints 26ms
+ ✓ tests/failures.test.ts > Failure scenarios & safe errors > serves the OpenAPI document 5ms
+ ✓ tests/auth.test.ts > Authentication > logs in with valid demo credentials and returns tokens + role 143ms
+ ✓ tests/auth.test.ts > Authentication > rejects a wrong password with a generic 401 82ms
+ ✓ tests/auth.test.ts > Authentication > validates login input 5ms
+ ✓ tests/auth.test.ts > Authentication > requires a token for protected routes and rejects tampered tokens 93ms
+ ✓ tests/auth.test.ts > Authentication > returns the current user from /me 88ms
+ ✓ tests/auth.test.ts > Authentication > rotates refresh tokens and rejects reuse of a spent refresh token 94ms
+ ✓ tests/auth.test.ts > Authentication > logout-all revokes existing access tokens immediately 97ms
+ ✓ tests/auth.test.ts > Authentication > blocks deactivated users 176ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > prices a quote through the Python engine with exact Decimal values 187ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > rejects sum insured outside product limits (engine rule → 422) 14ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > rejects coverages the product does not offer 8ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > validates request bodies server-side 5ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > replays the same response for a repeated Idempotency-Key 40ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > runs the full quote → approve → issue journey and blocks double issue / double decision 200ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > blocks policy issue when identity verification (mock KYC) failed 32ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > applies an endorsement with pro-rata premium and rejects a stale version (optimistic locking) 32ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > renews a policy near expiry exactly once 40ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > refuses renewal too early in the term 94ms
+ ✓ tests/quotes-policies.test.ts > Quotes → underwriting → policy issue > marks lapsed policies as EXPIRED (policy expiry) 91ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > policyholder cannot get /api/v1/admin/users (403) 145ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > agent cannot get /api/v1/admin/audit-logs (403) 88ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > claims cannot get /api/v1/payments (403) 88ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > underwriter cannot get /api/v1/claims (403) 86ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > finance cannot get /api/v1/admin/system (403) 80ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > policyholder cannot get /api/v1/analytics/claims (403) 3ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > only underwriters can decide quotes (enforced on the backend) 4ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > policyholders only see their own policies 17ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > a policyholder cannot open another customer’s policy by id 9ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > agents are scoped to their own clients 105ms
+ ✓ tests/rbac.test.ts > Role-based and record-level access control > masks sensitive fields — national ID never leaves the API in clear text 7ms
+
+ Test Files  8 passed (8)
+      Tests  70 passed (70)
+   Start at  21:44:09
+   Duration  13.78s (tests 59%, setup 25%, import 14%, transform 2%)

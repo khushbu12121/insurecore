@@ -1,0 +1,13 @@
+{
+  "endpoint": "POST /v1/deductible/calculate",
+  "request": {
+    "loss_amount": "100000.00",
+    "deductible": "2500.00",
+    "deductible_pct": "5"
+  },
+  "status": 200,
+  "response": {
+    "deductible_applied": "5000.00",
+    "net_loss": "95000.00"
+  }
+}

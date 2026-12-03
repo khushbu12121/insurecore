@@ -1,0 +1,105 @@
+# InsureCore local stack:  cp .env.example .env && docker compose up --build
+# Host ports are chosen to avoid clashing with a locally installed Postgres (5432) / Redis (6379).
+name: insurecore
+
+x-api-env: &api-env
+  NODE_ENV: ${NODE_ENV:-production}
+  DATABASE_URL: postgresql://${POSTGRES_USER:-insurecore}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-insurecore}
+  REDIS_URL: redis://redis:6379
+  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
+  FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?set FIELD_ENCRYPTION_KEY in .env}
+  PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?set PAYMENT_WEBHOOK_SECRET in .env}
+  ENGINE_URL: http://engine:8000
+  ENGINE_API_KEY: ${ENGINE_API_KEY:?set ENGINE_API_KEY in .env}
+  STORAGE_DIR: /data/storage
+  API_INTERNAL_URL: http://api:4000
+  CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+  LOGIN_RATE_LIMIT_PER_MIN: ${LOGIN_RATE_LIMIT_PER_MIN:-30}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-insurecore}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-insurecore}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"]   # bound to localhost only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    ports: ["127.0.0.1:${REDIS_HOST_PORT:-6380}:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  engine:
+    build: ./services/engine
+    environment:
+      ENGINE_API_KEY: ${ENGINE_API_KEY:?set ENGINE_API_KEY in .env}
+      LOG_LEVEL: INFO
+    ports: ["${ENGINE_HOST_PORT:-8000}:8000"]
+    restart: unless-stopped
+
+  api:
+    build: ./apps/api
+    environment:
+      <<: *api-env
+      RUN_WORKER_INLINE: "false"
+    volumes: [docstore:/data/storage]
+    ports: ["${API_HOST_PORT:-4000}:4000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      engine: { condition: service_healthy }
+    restart: unless-stopped
+
+  worker:   # document scan worker + policy-expiry job
+    build: ./apps/api
+    command: ["node", "dist/worker.js"]
+    environment: *api-env
+    volumes: [docstore:/data/storage]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f worker.js >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+  seed:     # one-shot: loads synthetic demo data if the DB is empty (no-op otherwise)
+    build: ./apps/api
+    command: ["node", "dist/db/seed.js"]
+    environment: { <<: *api-env, NODE_ENV: development }
+    volumes: [docstore:/data/storage]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: "no"
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+    ports: ["${WEB_HOST_PORT:-3000}:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  docstore:

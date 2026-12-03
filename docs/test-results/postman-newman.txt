@@ -1,0 +1,201 @@
+newman
+
+InsureCore API
+
+❏ 0. Auth
+↳ Login as policyholder
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.29kB, 114ms]
+  ✓  200
+
+↳ Login as agent
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.27kB, 95ms]
+  ✓  200
+
+↳ Login as underwriter
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.29kB, 91ms]
+  ✓  200
+
+↳ Login as claims
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.29kB, 95ms]
+  ✓  200
+
+↳ Login as claims2
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.29kB, 93ms]
+  ✓  200
+
+↳ Login as finance
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.29kB, 93ms]
+  ✓  200
+
+↳ Login as admin
+  POST http://localhost:4000/api/v1/auth/login [200 OK, 1.27kB, 95ms]
+  ✓  200
+
+↳ Me
+  GET http://localhost:4000/api/v1/auth/me [200 OK, 992B, 5ms]
+
+↳ Invalid login (401)
+  POST http://localhost:4000/api/v1/auth/login [401 Unauthorized, 879B, 90ms]
+  ✓  status 401
+
+❏ 1. Products & insured
+↳ List products
+  GET http://localhost:4000/api/v1/products [200 OK, 8.08kB, 6ms]
+  ✓  status 200
+
+↳ List my clients (agent)
+  GET http://localhost:4000/api/v1/insured-parties [200 OK, 2.9kB, 5ms]
+
+↳ Create client + mock KYC
+  POST http://localhost:4000/api/v1/insured-parties [201 Created, 1.17kB, 27ms]
+  ✓  status 201
+
+❏ 2. Quotes & underwriting
+↳ Estimate premium (engine)
+  POST http://localhost:4000/api/v1/quotes/estimate [200 OK, 1.14kB, 10ms]
+  ✓  status 200
+
+↳ Create quote (idempotent)
+  POST http://localhost:4000/api/v1/quotes [201 Created, 1.73kB, 13ms]
+  ✓  status 201
+
+↳ Sum insured out of range (422)
+  POST http://localhost:4000/api/v1/quotes [422 Unprocessable Entity, 987B, 8ms]
+  ✓  status 422
+
+↳ Agent cannot approve (403)
+  POST http://localhost:4000/api/v1/quotes/68e5e053-d4be-470e-8cb9-9a2188409636/decision [403 Forbidden, 897B, 4ms]
+  ✓  status 403
+
+↳ Underwriter approves
+  POST http://localhost:4000/api/v1/quotes/68e5e053-d4be-470e-8cb9-9a2188409636/decision [200 OK, 1.79kB, 9ms]
+  ✓  status 200
+
+❏ 3. Policies
+↳ Issue policy from quote
+  POST http://localhost:4000/api/v1/policies [201 Created, 1.41kB, 14ms]
+  ✓  status 201
+
+↳ Issue again (409 ALREADY_ISSUED)
+  POST http://localhost:4000/api/v1/policies [409 Conflict, 899B, 5ms]
+  ✓  status 409
+
+↳ Policy detail
+  GET http://localhost:4000/api/v1/policies/6fcc8352-5332-41aa-82ba-d6a74201e5e0 [200 OK, 3.85kB, 19ms]
+
+↳ Eligibility check
+  GET http://localhost:4000/api/v1/policies/6fcc8352-5332-41aa-82ba-d6a74201e5e0/eligibility?incidentDate=2026-12-01&category=OWN_DAMAGE&amount=25000 [200 OK, 876B, 9ms]
+
+↳ Endorse: add coverage
+  POST http://localhost:4000/api/v1/policies/6fcc8352-5332-41aa-82ba-d6a74201e5e0/endorsements [201 Created, 1.77kB, 24ms]
+
+↳ Renew (422 TOO_EARLY for new policy)
+  POST http://localhost:4000/api/v1/policies/6fcc8352-5332-41aa-82ba-d6a74201e5e0/renew [422 Unprocessable Entity, 894B, 5ms]
+
+❏ 4. Claims workflow
+↳ Policyholder's motor policy
+  GET http://localhost:4000/api/v1/policies [200 OK, 2.27kB, 5ms]
+
+↳ Submit claim
+  POST http://localhost:4000/api/v1/claims [201 Created, 1.47kB, 17ms]
+  ✓  status 201
+
+↳ Start review without evidence (422 MISSING_EVIDENCE)
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/review [422 Unprocessable Entity, 949B, 6ms]
+  ✓  status 422
+
+↳ Upload evidence (multipart)
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/documents (node:8575) [DEP0044] DeprecationWarning: The `util.isArray` API is deprecated. Please use `Array.isArray()` instead.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+[201 Created, 1.13kB, 12ms]
+
+↳ Start review
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/review [200 OK, 1.5kB, 7ms]
+
+↳ Add assessment note
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/notes [200 OK, 840B, 9ms]
+
+↳ Approve (engine computes payable)
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/decision [200 OK, 1.82kB, 13ms]
+
+↳ Approve again (409 duplicate approval)
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/decision [409 Conflict, 909B, 4ms]
+  ✓  status 409
+
+↳ Claim file
+  GET http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37 [200 OK, 4.89kB, 16ms]
+
+❏ 5. Settlement & webhooks
+↳ Record settlement (Idempotency-Key required)
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/settlement [201 Created, 1.27kB, 14ms]
+  ✓  status 201
+
+↳ Retry same key → replayed
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/settlement [201 Created, 1.29kB, 4ms]
+  ✓  replayed
+
+↳ New key → 409 ALREADY_SETTLED
+  POST http://localhost:4000/api/v1/claims/efb312c2-b85b-410a-a585-885ddbce6f37/settlement [409 Conflict, 904B, 5ms]
+  ✓  status 409
+
+↳ Forged webhook (401)
+  POST http://localhost:4000/api/v1/webhooks/payments [401 Unauthorized, 879B, 2ms]
+  ✓  status 401
+
+↳ Finance summary
+  GET http://localhost:4000/api/v1/payments/summary [200 OK, 1.62kB, 5ms]
+
+↳ Payment ledger
+  GET http://localhost:4000/api/v1/payments [200 OK, 11.43kB, 5ms]
+
+❏ 7. Security checks
+↳ Policyholder → admin (403)
+  GET http://localhost:4000/api/v1/admin/users [403 Forbidden, 897B, 3ms]
+  ✓  status 403
+
+↳ Underwriter → claims (403)
+  GET http://localhost:4000/api/v1/claims [403 Forbidden, 894B, 20ms]
+  ✓  status 403
+
+↳ No token (401)
+  GET http://localhost:4000/api/v1/policies [401 Unauthorized, 877B, 2ms]
+  ✓  status 401
+
+❏ 8. Dashboard, analytics, admin
+↳ Dashboard
+  GET http://localhost:4000/api/v1/dashboard/summary [200 OK, 3.73kB, 13ms]
+
+↳ Claims analytics (live)
+  GET http://localhost:4000/api/v1/analytics/claims [200 OK, 4.58kB, 14ms]
+
+↳ Claims analytics (synthetic)
+  GET http://localhost:4000/api/v1/analytics/synthetic?n=1000 [200 OK, 8.24kB, 29ms]
+
+↳ Audit logs
+  GET http://localhost:4000/api/v1/admin/audit-logs?action=CLAIM&pageSize=20 [200 OK, 2.76kB, 5ms]
+
+↳ System monitor
+  GET http://localhost:4000/api/v1/admin/system [200 OK, 2.85kB, 9ms]
+
+↳ Readiness
+  GET http://localhost:4000/ready [200 OK, 818B, 5ms]
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                47 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                29 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                27 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 1724ms                                     │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 62.72kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 24ms [min: 2ms, max: 114ms, s.d.: 32ms] │
+└────────────────────────────────────────────────────────────────┘
