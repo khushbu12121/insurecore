@@ -80,7 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Create CI .env with throwaway secrets
-        run: ./scripts/init-env.sh && echo "LOGIN_RATE_LIMIT_PER_MIN=500" >> .env
+        run: sh ./scripts/init-env.sh && echo "LOGIN_RATE_LIMIT_PER_MIN=500" >> .env
       - name: Start stack
         run: docker compose up -d --build --wait
       - name: Wait for seed
@@ -142,7 +142,7 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Trivy image scan (HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.28.0
         with:
           image-ref: insurecore-${{ matrix.name }}:ci
           severity: HIGH,CRITICAL
