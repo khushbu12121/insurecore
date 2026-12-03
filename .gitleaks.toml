@@ -1,0 +1,9 @@
+title = "InsureCore Gitleaks configuration"
+
+[allowlist]
+description = "Allow known dummy values used only in tests and example configuration"
+regexes = [
+  '''StrongPass123''',
+  '''k-claims-officer-1''',
+  '''YOUR_64_CHARACTER_HEX_KEY'''
+]
